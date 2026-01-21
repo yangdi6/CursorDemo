@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>原生JS音频播放器</title>
+    <style>
+
+    </style>
+</head>
+
+<body>
+    <div class="player-container">
+
+        <div class="progress-container">
+            <div class="time-display">
+                <span class="current-time">0:00</span>
+                <span class="duration">0:00</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn backward-btn">⏪</button>
+            <button class="control-btn play-btn">▶</button>
+            <button class="control-btn forward-btn">⏩</button>
+        </div>
+
+        <div class="speed-controls">
+            <button class="speed-btn" data-speed="0.5">0.5x</button>
+            <button class="speed-btn active" data-speed="1">1x</button>
+            <button class="speed-btn" data-speed="1.5">1.5x</button>
+            <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+
+        <audio id="audio-element">
+            <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+            您的浏览器不支持音频元素。
+        </audio>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 获取DOM元素
+            const audio = document.getElementById('audio-element');
+            const playBtn = document.querySelector('.play-btn');
+
+
+
+            // 播放/暂停功能
+            playBtn.addEventListener('click', function () {
+                if (audio.paused) {
+                    audio.play();
+                    playBtn.innerHTML = '⏸';
+                    albumArt.classList.add('playing');
+                } else {
+                    audio.pause();
+                    playBtn.innerHTML = '▶';
+                    albumArt.classList.remove('playing');
+                }
+            });
+
+
+
+
+
+            // 快退功能（后退10秒）
+            backwardBtn.addEventListener('click', function () {
+                audio.currentTime = Math.max(0, audio.currentTime - 10);
+            });
+
+            // 快进功能（前进10秒）
+            forwardBtn.addEventListener('click', function () {
+                audio.currentTime = Math.min(audio.duration, audio.currentTime + 10);
+            });
+
+            // 倍速播放
+            speedBtns.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    // 移除所有按钮的active类
+                    speedBtns.forEach(b => b.classList.remove('active'));
+                    // 给当前按钮添加active类
+                    this.classList.add('active');
+                    // 设置播放速度
+                    audio.playbackRate = parseFloat(this.getAttribute('data-speed'));
+                });
+            });
+
+            // 音量控制
+            volumeSlider.addEventListener('input', function () {
+                audio.volume = this.value;
+            });
+
+            // 音频加载完成时更新总时长
+            audio.addEventListener('loadedmetadata', function () {
+                durationEl.textContent = formatTime(audio.duration);
+            });
+
+            // 音频结束时重置
+            audio.addEventListener('ended', function () {
+                playBtn.innerHTML = '▶';
+                albumArt.classList.remove('playing');
+                audio.currentTime = 0;
+            });
+
+
+
+            // 格式化时间函数（秒 -> 分:秒）
+            function formatTime(seconds) {
+                if (isNaN(seconds)) return '0:00';
+
+                const min = Math.floor(seconds / 60);
+                const sec = Math.floor(seconds % 60);
+                return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+            }
+
+
+            // 全局变量用于跟踪当前 Hook 的状态
+            let hookStates = []; // 存储所有 Hook 的状态
+            let hookIndex = 0;   // 当前 Hook 的索引
+            let currentComponent = null; // 当前组件实例
+
+            function useState(initialValue) {
+                // 获取当前 Hook 的状态索引
+                const index = hookIndex;
+
+                // 如果是第一次渲染，初始化状态
+                if (hookStates[index] === undefined) {
+                    hookStates[index] = typeof initialValue === 'function'
+                        ? initialValue()
+                        : initialValue;
+                }
+
+                // 设置状态函数
+                const setState = (newValue) => {
+                    // 如果传入的是函数，执行函数获取新状态
+                    const value = typeof newValue === 'function'
+                        ? newValue(hookStates[index])
+                        : newValue;
+
+                    // 如果状态发生变化，更新并触发重新渲染
+                    if (value !== hookStates[index]) {
+                        hookStates[index] = value;
+                        hookIndex = 0; // 重置索引用于下一次渲染
+                        // 这里应该触发组件的重新渲染
+                        if (currentComponent && typeof currentComponent._render === 'function') {
+                            currentComponent._render();
+                        }
+                    }
+                };
+
+                // 增加索引，为下一个 Hook 做准备
+                hookIndex++;
+
+                return [hookStates[index], setState];
+            }
+        });
+    </script>
+</body>
+
+</html>
